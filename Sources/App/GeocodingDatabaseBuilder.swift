@@ -48,6 +48,8 @@ private struct AlternateNamesBuildResult {
     let languages: ByteStringInterner
     let alternateStarts: [UInt32]
     let alternateCounts: [UInt16]
+    let recognitionLanguageCounts: [UInt16]
+    let ordinaryAlternateNames: DynamicBitSet
     let postcodeStarts: [UInt32]
     let postcodeCounts: [UInt16]
     let artifacts: [DatabaseSectionArtifact]
@@ -394,6 +396,13 @@ final class GeocodingDatabaseBuilder {
         let rows = Int(initial.recordCount)
         var alternateStarts = [UInt32](repeating: 0, count: rows)
         var alternateCounts = [UInt16](repeating: 0, count: rows)
+        var recognitionLanguageCounts = [UInt16](repeating: 0, count: rows)
+        // GeoNames language codes have two or three lowercase ASCII letters.
+        // This excludes blank tags and special tags such as iata, icao and abbr.
+        let recognitionLanguages = languages.strings.map { language in
+            (language.utf8.count == 2 || language.utf8.count == 3)
+                && language.utf8.allSatisfy { $0 >= 97 && $0 <= 122 }
+        }
         var postcodeStarts = [UInt32](repeating: 0, count: rows)
         var postcodeCounts = [UInt16](repeating: 0, count: rows)
 
@@ -406,6 +415,7 @@ final class GeocodingDatabaseBuilder {
         let postcodeOffsets = try BufferedBinaryWriter(url: postcodeOffsetsURL)
         let postcodeStrings = try BufferedBinaryWriter(url: postcodeStringsURL)
         var alternateRecordCount: UInt32 = 0
+        var ordinaryAlternateNames = DynamicBitSet()
         var postcodeRecordCount: UInt32 = 0
 
         let sortedReader = try BinaryRecordReader(
@@ -426,6 +436,13 @@ final class GeocodingDatabaseBuilder {
                 }
                 if alternateCounts[row] == 0 { alternateStarts[row] = alternateRecordCount }
                 alternateCounts[row] += 1
+                // Deduplication counts each language once, regardless of name preference.
+                if recognitionLanguages[Int(language)] {
+                    recognitionLanguageCounts[row] += 1
+                }
+                if bytes[AlternateInputLayout.preference] == 1 {
+                    ordinaryAlternateNames.insert(alternateRecordCount)
+                }
                 let offset = try alternateStrings.currentUInt32Offset()
                 try alternateStrings.write(UInt32(bytes.count - AlternateInputLayout.stride))
                 try alternateStrings.write(bytes.extracting(AlternateInputLayout.stride...))
@@ -489,6 +506,8 @@ final class GeocodingDatabaseBuilder {
             languages: languages,
             alternateStarts: alternateStarts,
             alternateCounts: alternateCounts,
+            recognitionLanguageCounts: recognitionLanguageCounts,
+            ordinaryAlternateNames: ordinaryAlternateNames,
             postcodeStarts: postcodeStarts,
             postcodeCounts: postcodeCounts,
             artifacts: artifacts,
@@ -733,6 +752,8 @@ final class GeocodingDatabaseBuilder {
             let postcodeCount = alternate.postcodeCounts[Int(row)]
             let rank = GeoNamesRecordRules.ranking(
                 population: population,
+                elevation: elevation,
+                recognitionLanguageCount: alternate.recognitionLanguageCounts[Int(row)],
                 feature: feature,
                 hasPostcode: postcodeCount > 0
             )
@@ -837,6 +858,8 @@ final class GeocodingDatabaseBuilder {
                         offset: offset,
                         section: .alternateStrings
                     )
+                    let alternateRank = alternate.ordinaryAlternateNames.contains(alternateStart + UInt32(alternateIndex))
+                        ? rank * 0.5 : rank
                     if languageID != emptyLanguage {
                         guard languageID < UInt16.max else {
                             throw GeoNamesImportError.tooManyLanguages
@@ -847,7 +870,7 @@ final class GeocodingDatabaseBuilder {
                             country: country,
                             admin1ID: admin1ID,
                             row: row,
-                            ranking: rank,
+                            ranking: alternateRank,
                             writer: searchWriter
                         )
                     }
@@ -861,7 +884,7 @@ final class GeocodingDatabaseBuilder {
                             country: country,
                             admin1ID: admin1ID,
                             row: row,
-                            ranking: rank,
+                            ranking: alternateRank,
                             writer: searchWriter
                         )
                     }

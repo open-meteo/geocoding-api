@@ -30,7 +30,7 @@ The first 4096 bytes are the header:
 | 40 | `u64` | XXHash64 fingerprint of `alternateNamesV2.txt` |
 | 48 | `u32` | Number of section descriptors |
 | 52 | `u32` | Normalization version, currently `1` |
-| 56 | `u32` | Scoring version, currently `1` |
+| 56 | `u32` | Scoring version, currently `2` |
 | 60 | `u32` | Reserved, zero |
 | 64 | variable | Array of 48-byte section descriptors |
 
@@ -125,6 +125,16 @@ Ranks are rounded upward after multiplication by 32768; `0xffff` marks an empty 
 power-of-two `treeLeafBase` stored in the corresponding root or area bucket locates the first
 leaf. These conservative bounds allow top-K traversal to skip subtrees that cannot beat the
 current result set.
+
+Scoring version 2:
+
+- Alternative names receive half the base rank unless marked preferred or short.
+  Canonical names and postcodes retain full weight.
+- `MT`, `PK`, `MTS`, and `PKS` receive a base-rank bonus of
+  `0.1 + 0.05 * min(recognitionLanguageCount, 8)`. The count includes distinct
+  two- or three-letter lowercase language tags on non-historical, non-colloquial
+  alternate names. An elevation bonus of `0.15 * h / (h + 2000)` uses
+  `h = max(elevation, 0)` in metres, with DEM as fallback for an empty elevation field.
 
 The database contains an exact-match administrative-alias index for country and first-level
 administrative-area qualifiers:

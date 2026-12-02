@@ -181,7 +181,7 @@ struct FormatTests {
         header.withUnsafeBytes { bytes in
             #expect(bytes.readUInt32(at: 8) == 1)
             #expect(bytes.readUInt32(at: 52) == 1)
-            #expect(bytes.readUInt32(at: 56) == 1)
+            #expect(bytes.readUInt32(at: 56) == 2)
         }
         #expect(DatabaseBuildPaths.default.databaseFile.lastPathComponent == "database-v1.bin")
         #expect(database.header.sections[.locations]?.stride == 64)
@@ -389,7 +389,7 @@ struct FormatTests {
                                     bytes: Span(_unsafeElements: raw), offset: 0, boosts: boosts
                                 )
                                 if populated {
-                                    let score = rank + (queryLength == length ? 1.5 : 1.5 / Float(length - queryLength + 1))
+                                    let score = rank + (queryLength == length ? 1.5 : 1.5 / (1 + 0.1 * Float(length - queryLength)))
                                     #expect(bound >= score)
                                 } else {
                                     #expect(bound == -Float.infinity)

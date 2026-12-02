@@ -24,6 +24,7 @@ extension Message {
             response.headers.contentType = .init(type: "application", subType: "x-protobuf")
         }
         response.headers[HTTPField.Name("X-Encoding-Time")!] = "\(Date().timeIntervalSince(start) * 1000) ms"
+        response.headers[.cacheControl] = "public, max-age=86400"
         return response
     }
 }
