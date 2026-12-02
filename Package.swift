@@ -5,10 +5,10 @@ import PackageDescription
 let package = Package(
     name: "GeocodingApi",
     platforms: [
-        .macOS("26.2")
+        .macOS(.v27)
     ],
     dependencies: [
-        .package(url: "https://github.com/vapor/vapor.git", exact: "5.0.0-beta.4", traits: []),
+        .package(url: "https://github.com/vapor/vapor.git", exact: "5.0.0-beta.5", traits: []),
         .package(url: "https://github.com/apple/swift-configuration.git", from: "1.0.0"),
         .package(url: "https://github.com/apple/swift-http-types.git", from: "1.7.0"),
         .package(url: "https://github.com/apple/swift-log.git", from: "1.14.0"),
