@@ -26,6 +26,8 @@ jobs:
         echo "version=$(swift -version | head -n 1 | sed s/,// )" >> "$GITHUB_OUTPUT"
       shell: bash
     - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - name: Cache resolved dependencies
       id: cache-resolved-dependencies
       uses: actions/cache@v6
@@ -49,4 +51,8 @@ jobs:
     container: swift:6.4-jammy
     steps:
     - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - run: swift test --sanitize address --disable-xctest
+permissions:
+  contents: read
