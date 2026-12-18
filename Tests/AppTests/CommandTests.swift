@@ -1,36 +1,37 @@
-import ArgumentParser
+import Configuration
 import Testing
 
 @testable import App
 
 struct CommandTests {
     @Test
-    func deploymentArgumentsRemainSupported() throws {
-        let service = try ServeCommand.parse(["-b", "127.0.0.1:8082", "--env", "production"])
-        let app = try service.makeApplication(variables: ["VAPOR_ENV": "development"])
+    func serverReadsOnlyNamespacedAddressSettings() throws {
+        let command = try ServeCommand.parse([])
+        let app = try command.makeApplication(
+            provider: .init(environmentVariables: [
+                "VAPOR_ENV": "production", "API_HOSTNAME": "127.0.0.1", "API_PORT": "8082",
+                "HOSTNAME": "host", "PORT": "9999",
+            ])
+        )
         #expect(app.environment == .production)
-        #expect(app.serverConfiguration.address == .hostname("127.0.0.1", port: 8082))
+        #expect(app.configReader.string(forKey: "hostname") == "127.0.0.1")
+        #expect(app.configReader.int(forKey: "port") == 8082)
 
-        let defaults = try ServeCommand.parse([]).makeApplication(variables: ["VAPOR_ENV": "prod", "HOSTNAME": "host"])
-        #expect(defaults.environment == .production)
+        let defaults = try command.makeApplication(provider: .init(environmentVariables: ["HOSTNAME": "host"]))
+        #expect(defaults.environment == .development)
         #expect(defaults.configReader.string(forKey: "hostname") == nil)
-
-        for arguments in [["--hostname", "0.0.0.0", "--port", "8081"], ["-H", "0.0.0.0", "-p", "8081"]] {
-            let docker = try ServeCommand.parse(arguments)
-            #expect(try docker.makeApplication().serverConfiguration.address == .hostname("0.0.0.0", port: 8081))
-        }
     }
 
     @Test
-    func invalidAddressOptionsAreRejected() {
-        for arguments in [
-            ["--unix-socket", "/tmp/geocoding.sock"],
-            ["--port", "0"],
-            ["--bind", "invalid"],
-            ["--bind", "localhost:65536"],
-            ["--bind", "localhost:8080", "--port", "8081"],
+    func invalidAddressSettingsAreRejected() throws {
+        let command = try ServeCommand.parse([])
+        for variables in [
+            ["API_BIND": "localhost:8082"], ["API_UNIX_SOCKET": "/tmp/geocoding.sock"],
+            ["API_HOSTNAME": ""], ["API_PORT": "invalid"], ["API_PORT": "0"], ["API_PORT": "65536"],
         ] {
-            #expect(throws: (any Error).self) { try ServeCommand.parse(arguments).makeApplication() }
+            #expect(throws: (any Error).self) {
+                try command.makeApplication(provider: .init(environmentVariables: variables))
+            }
         }
     }
 }

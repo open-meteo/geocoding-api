@@ -1,6 +1,5 @@
 import ArgumentParser
 import Configuration
-import Foundation
 import Logging
 import Vapor
 
@@ -18,42 +17,21 @@ public struct GeocodingCommand: AsyncParsableCommand {
 struct ServeCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "serve", abstract: "Start the HTTP server.")
 
-    @Option(name: [.customLong("env"), .customShort("e")], help: "Environment (defaults to VAPOR_ENV or development).")
-    var environment: String?
-
-    @Option(name: [.long, .customShort("H")])
-    var hostname: String?
-    @Option(name: .shortAndLong)
-    var port: Int?
-    @Option(name: [.long, .customShort("b")], help: "Bind to hostname:port.")
-    var bind: String?
-
-    func makeApplication(variables: [String: String] = ProcessInfo.processInfo.environment) throws -> Application {
-        var server = ServerConfiguration()
-        if let bind {
-            guard hostname == nil, port == nil else {
-                throw ValidationError("Use --bind or --hostname/--port.")
-            }
-            let parts = bind.split(separator: ":", omittingEmptySubsequences: false)
-            guard parts.count == 2, !parts[0].isEmpty, let port = Int(parts[1]) else {
-                throw ValidationError("Expected --bind hostname:port.")
-            }
-            server.address = .hostname(String(parts[0]), port: port)
-        } else {
-            if let hostname { server.hostname = hostname }
-            if let port { server.port = port }
+    func makeApplication(provider: EnvironmentVariablesProvider = .init()) throws -> Application {
+        let config = ConfigReader(provider: provider)
+        let api = config.scoped(to: "api")
+        guard api.string(forKey: "bind") == nil, api.string(forKey: "unix-socket") == nil else {
+            throw ValidationError("Replace API_BIND or API_UNIX_SOCKET with API_HOSTNAME and API_PORT.")
         }
-        if let port = server.port, !(1...65535).contains(port) {
-            throw ValidationError("Port must be between 1 and 65535.")
+        if api.string(forKey: "hostname") == "" {
+            throw ValidationError("API_HOSTNAME must not be empty.")
         }
-
-        // Vapor reapplies address keys at startup. Only expose VAPOR_ENV, never the host's HOSTNAME or PORT.
-        let provider = EnvironmentVariablesProvider(environmentVariables: variables.filter { $0.key == "VAPOR_ENV" })
-        return try Application(
-            environment.flatMap(Environment.init(configString:)),
-            configuration: server,
-            configReader: .init(provider: provider)
-        )
+        if api.string(forKey: "port") != nil {
+            guard let port = api.int(forKey: "port"), (1...65535).contains(port) else {
+                throw ValidationError("API_PORT must be an integer between 1 and 65535.")
+            }
+        }
+        return try Application(Environment.detect(from: config), configReader: api)
     }
 
     func run() async throws {
