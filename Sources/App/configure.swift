@@ -1,11 +1,4 @@
-import Foundation
-import Logging
 import Vapor
-
-public func configure(_ app: Application) async throws {
-    TimeZone.ReferenceType.default = TimeZone(abbreviation: "GMT")!
-    try await configure(app, database: GeocodingDatabase.open(logger: Logger.current))
-}
 
 func configure(_ app: Application, database: GeocodingDatabase) async throws {
     app.middleware.use(app.makeResponseCompressionMiddleware(), at: .beginning)

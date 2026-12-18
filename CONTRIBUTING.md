@@ -1,9 +1,6 @@
 # Contributing
 
-Use Swift 6.4, pinned in [`.swift-version`](.swift-version). The package enables the
-experimental `Lifetimes` feature and declares Swift tools version 6.4.
-Vapor is pinned to `5.0.0-beta.7`. Linux builds require zlib development headers
-(`zlib1g-dev` on Ubuntu). macOS builds require macOS 27 or later.
+Use Swift 6.4, pinned in [`.swift-version`](.swift-version).
 
 ## Build and test
 

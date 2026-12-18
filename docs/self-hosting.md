@@ -4,12 +4,6 @@ Choose [Debian installation](#debian-installation), [Docker Compose](#docker-com
 
 Use an executable and database from the same release. The service reads `data/database-v1.bin` relative to its working directory. Prepare and verify the database before starting the service, and restart after replacing it.
 
-The service uses Vapor `5.0.0-beta.7` and negotiates gzip or deflate compression
-through `Accept-Encoding`. By default, JSON responses smaller than 256 bytes
-stay uncompressed when the client accepts an uncompressed response.
-The existing `serve --env`, `--hostname`, `--port`, and `--bind` (`-b`) options remain
-available, as do `VAPOR_ENV` and `LOG_LEVEL`.
-
 ## Debian installation
 
 Download a matching package and database for Ubuntu 22.04 amd64. Set `RELEASE_TAG` to `latest` or a specific published [release](https://github.com/open-meteo/geocoding-api/releases), such as `0.6.0`. Run in Bash, then continue with [first installation](#first-installation) or [upgrade](#upgrading-with-little-interruption) in the same shell.
