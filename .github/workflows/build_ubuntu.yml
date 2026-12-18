@@ -12,7 +12,7 @@ env:
 jobs:
   linux:
     runs-on: ubuntu-22.04
-    container: swift:6.4-jammy
+    container: swift:6.4-jammy@sha256:a5618ece22769eb6de91d18942afc757efe8eb95c71a6b0feb0150f509509943
     name: Linux
     steps:
     - name: Get Swift Version
@@ -22,8 +22,6 @@ jobs:
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
-    - name: Copy Swift Backtrace
-      run: cp /usr/libexec/swift/linux/swift-backtrace-static ./swift-backtrace
     - name: Cache resolved dependencies
       id: cache-resolved-dependencies
       uses: actions/cache@v6
@@ -38,17 +36,18 @@ jobs:
       if: steps.cache-resolved-dependencies.outputs.cache-hit != 'true'
       run: ${{ env.swift_package_resolve }}
     - name: Build
-      run: |
-        ${{ env.swift_build }}
-        cp .build/release/geocoding-api .
+      run: ${{ env.swift_build }}
     - name: Package
-      uses: gravitl/github-action-fpm@v0.9.2
+      uses: ./.github/actions/package-deb
+    - name: Upload branch build
+      if: github.ref_type == 'branch'
+      uses: actions/upload-artifact@v4
       with:
-        fpm_args: './build'
-        fpm_opts: '-s dir -t deb -d zlib1g -n geocoding-api -v ${{github.ref_name}} --deb-user geoocoding-api --deb-group geoocoding-api --deb-systemd build/geocoding-api.service --deb-default build/geocoding-api.env --before-install build/geocoding-before-install.sh --before-upgrade build/geocoding-before-install.sh geocoding-api=/usr/local/bin/ swift-backtrace=/usr/local/bin/'
-    - name: Rename deb file
-      run: mv geocoding-api_${{github.ref_name}}_amd64.deb geocoding-api_${{github.ref_name}}_jammy_amd64.deb
+        name: geocoding-api-jammy-amd64
+        path: geocoding-api_*_jammy_amd64.deb
+        if-no-files-found: error
     - name: Release
+      if: github.ref_type == 'tag'
       uses: ncipollo/release-action@v1
       with:
         generateReleaseNotes: true

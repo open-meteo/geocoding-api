@@ -13,7 +13,6 @@ github:
     githubActionMustComeFromAuthorizedSources:
       trustedGithubActions:
         - getplumber/*
-        - gravitl/github-action-fpm
         - ncipollo/release-action
       includePlumberDefaults: false
       minimumStars: 0

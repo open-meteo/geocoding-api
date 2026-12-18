@@ -6,12 +6,11 @@ workflows:
     '.github/workflows/build_ubuntu.yml':
         - 'actions/cache@v6'
         - 'actions/checkout@v7'
-        - 'gravitl/github-action-fpm@v0.9.2'
+        - 'actions/upload-artifact@v4'
         - 'ncipollo/release-action@v1'
     '.github/workflows/release.yml':
         - 'actions/cache@v6'
         - 'actions/checkout@v7'
-        - 'gravitl/github-action-fpm@v0.9.2'
         - 'ncipollo/release-action@v1'
     '.github/workflows/test.yml':
         - 'actions/cache@v6'
@@ -27,11 +26,11 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'gravitl/github-action-fpm@v0.9.2':
-        ref: 'v0.9.2'
-        commit: 'sha1-e76c0e2166030f4691d641a700b16958c7d12f5d'
-        owner_id: 81370672
-        repo_id: 467596562
+    'actions/upload-artifact@v4':
+        ref: 'v4'
+        commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
+        owner_id: 44036562
+        repo_id: 192625955
     'ncipollo/release-action@v1':
         ref: 'v1'
         commit: 'sha1-339a81892b84b4eeb0f6e744e4574d79d0d9b8dd'
