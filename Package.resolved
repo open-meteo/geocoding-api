@@ -1,5 +1,5 @@
 {
-  "originHash" : "422dd9c10fc5f050953cb15015f208a38a546fec1f33b6ca0a3eada99d1c7777",
+  "originHash" : "39368daad27feecad6838615f2914b873dfb6357b76bcb549388d38bc4ae8101",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-collections.git",
       "state" : {
-        "revision" : "98ef3c98609a1e31b7e157b5b619579001a789d6",
-        "version" : "1.7.1"
+        "revision" : "88754449ab766a739610b660e117762115fabc9c",
+        "version" : "1.7.6"
       }
     },
     {
@@ -123,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-http-api-proposal.git",
       "state" : {
-        "revision" : "dff8847b09af6ea70b30472bd5c5bc91dd86c830",
-        "version" : "0.3.0"
+        "revision" : "16006df9803dcf793b18a0a4f5911ee73584f635",
+        "version" : "0.3.1"
       }
     },
     {
@@ -276,8 +276,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/vapor/vapor.git",
       "state" : {
-        "revision" : "8671b050e7d85806a30b306cde7b446b893e8a53",
-        "version" : "5.0.0-beta.5"
+        "revision" : "7bb6ad2c83fd7e9b2f68306c2255dd0e5e14f7f0",
+        "version" : "5.0.0-beta.7"
       }
     }
   ],

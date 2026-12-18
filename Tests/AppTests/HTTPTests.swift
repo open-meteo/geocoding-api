@@ -15,9 +15,18 @@ struct HTTPTests {
         let id = try #require(fixture.places.first?.id)
         try await withApp { app in
             try await configure(app, database: database)
-            try await app.testing(overHTTP ? .running : .inMemory) { client in
+            let options = LiveTestOptions(clientOptions: .init(configuration: .init(decompression: .disabled)))
+            try await app.testing(overHTTP ? .running : .inMemory, options: options) { client in
+                var compressed = try await client.get("/v1/search?name=Spring", headers: [.acceptEncoding: "gzip"])
+                #expect(compressed.status == .ok)
+                #expect(compressed.headers[.contentEncoding] == "gzip")
+                #expect(compressed.headers[.vary]?.contains("Accept-Encoding") == true)
+                let gzip = try #require(await compressed.body.collect())
+                #expect(gzip.starts(with: [0x1f, 0x8b]))
+
                 var json = try await client.get("/v1/get?id=\(id)", headers: [.origin: "https://example.com"])
                 #expect(json.status == .ok)
+                #expect(json.headers[.contentEncoding] == nil)
                 #expect(json.headers[.accessControlAllowOrigin] == "*")
                 #expect(json.headers.contentType == .json)
                 #expect(json.headers[HTTPField.Name("X-Encoding-Time")!] != nil)

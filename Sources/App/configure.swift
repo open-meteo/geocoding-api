@@ -8,6 +8,7 @@ public func configure(_ app: Application) async throws {
 }
 
 func configure(_ app: Application, database: GeocodingDatabase) async throws {
+    app.middleware.use(app.makeResponseCompressionMiddleware(), at: .beginning)
     // CORS must wrap error handling so error responses also include its headers.
     app.middleware.use(
         CORSMiddleware(

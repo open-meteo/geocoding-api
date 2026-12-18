@@ -8,7 +8,7 @@ let package = Package(
         .macOS(.v27)
     ],
     dependencies: [
-        .package(url: "https://github.com/vapor/vapor.git", exact: "5.0.0-beta.5", traits: []),
+        .package(url: "https://github.com/vapor/vapor.git", exact: "5.0.0-beta.7", traits: ["Compression"]),
         .package(url: "https://github.com/apple/swift-configuration.git", from: "1.0.0"),
         .package(url: "https://github.com/apple/swift-http-types.git", from: "1.7.0"),
         .package(url: "https://github.com/apple/swift-log.git", from: "1.14.0"),
