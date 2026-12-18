@@ -1,0 +1,47 @@
+name: Package geocoding-api for Ubuntu Jammy
+description: Build and smoke-test the Debian package using a pinned FPM image.
+runs:
+  using: composite
+  steps:
+    - name: Prepare package
+      id: package
+      shell: bash
+      run: |
+        version="0~ci.$GITHUB_RUN_NUMBER"
+        if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+          version="$GITHUB_REF_NAME"
+        fi
+        # Debian sorts 0.7.0~beta.1 before 0.7.0. Keep the release tag in the asset name.
+        deb_version=${version/-/\~}
+        dpkg --validate-version "$deb_version"
+        echo "version=$deb_version" >> "$GITHUB_OUTPUT"
+        echo "file=geocoding-api_${version}_jammy_amd64.deb" >> "$GITHUB_OUTPUT"
+        cp .build/release/geocoding-api .
+        cp /usr/libexec/swift/linux/swift-backtrace-static swift-backtrace
+
+    - name: Build Debian package
+      uses: docker://docker.io/gravitl/github-action-fpm@sha256:b014037fd7e75023872d5ab7bc5e86bb93ffb99e5c65918fbcc8caa243464473
+      with:
+        args: >-
+          -s dir -t deb -n geocoding-api -d zlib1g
+          -v ${{ steps.package.outputs.version }}
+          -p ${{ steps.package.outputs.file }}
+          --deb-systemd build/geocoding-api.service
+          --deb-default build/geocoding-api.env
+          --before-install build/geocoding-before-install.sh
+          --before-upgrade build/geocoding-before-install.sh
+          geocoding-api=/usr/local/bin/
+          swift-backtrace=/usr/local/bin/
+
+    - name: Test package in the build container
+      shell: bash
+      env:
+        DEB: ${{ steps.package.outputs.file }}
+        VERSION: ${{ steps.package.outputs.version }}
+      run: |
+        test "$(dpkg-deb --field "$DEB" Version)" = "$VERSION"
+        apt-get install -y --no-install-recommends "./$DEB"
+        dpkg-query -W -f='${Conffiles}\n' geocoding-api | grep -F '/etc/default/geocoding-api.env '
+        cmp build/geocoding-api.service /lib/systemd/system/geocoding-api.service
+        test -x /usr/local/bin/swift-backtrace
+        /usr/local/bin/geocoding-api --help

@@ -1,6 +1,7 @@
-#!/bin/bash -e
+#!/bin/sh
+set -e
 
-echo "Running before-install.sh"
-
-/usr/bin/mkdir -p /var/lib/geocoding-api/
-/usr/sbin/useradd --user-group geocoding-api || echo "User exists already"
+if ! id -u geocoding-api >/dev/null 2>&1; then
+    useradd --system --user-group --home-dir /var/lib/geocoding-api --no-create-home geocoding-api
+fi
+mkdir -p /var/lib/geocoding-api
