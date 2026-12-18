@@ -1,7 +1,6 @@
 # Contributing
 
-Use Swift 6.4, pinned in [`.swift-version`](.swift-version). The package enables the
-experimental `Lifetimes` feature and declares Swift tools version 6.3.
+Use Swift 6.4, pinned in [`.swift-version`](.swift-version).
 
 ## Build and test
 

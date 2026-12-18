@@ -1,4 +1,5 @@
 import Foundation
+import HTTPTypes
 import Vapor
 
 /**
@@ -17,14 +18,6 @@ import Vapor
 struct GeocodingapiController: RouteCollection, Sendable {
     let database: GeocodingDatabase
     let administrativeAreaResolver: AdministrativeAreaResolver
-
-    public init(_ app: Application) throws {
-        self.init(
-            database: try GeocodingDatabase.open(
-                logger: app.logger
-            )
-        )
-    }
 
     init(database: GeocodingDatabase) {
         self.database = database
@@ -47,23 +40,14 @@ struct GeocodingapiController: RouteCollection, Sendable {
         return (name, areaName.isEmpty ? nil : areaName)
     }
 
-    func boot(routes: RoutesBuilder) throws {
-        let cors = CORSMiddleware(
-            configuration: .init(
-                allowedOrigin: .all,
-                allowedMethods: [.GET, /*.POST, .PUT,*/ .OPTIONS /*.DELETE, .PATCH*/],
-                allowedHeaders: [.accept, .authorization, .contentType, .origin, .xRequestedWith]
-            )
-        )
-        let corsGroup = routes.grouped(cors, ErrorMiddleware.default(environment: try .detect()))
-        let categoriesRoute = corsGroup.grouped("v1")
-        categoriesRoute.get("search", use: self.search)
-        //categoriesRoute.get("proximity", use: self.proxmity)
-        categoriesRoute.get("get", use: self.get)
+    func boot(routes: any RoutesBuilder) async throws {
+        let v1 = routes.grouped("v1")
+        v1.get("search", use: self.search)
+        v1.get("get", use: self.get)
     }
 
     func search(_ request: Request) async throws -> Response {
-        struct SearchQuery: Content {
+        struct SearchQuery: Decodable {
             let name: String
             let language: String?
             let countryCode: String?
@@ -78,10 +62,9 @@ struct GeocodingapiController: RouteCollection, Sendable {
                 return count
             }
         }
-        let start = Date()
+        let start = ContinuousClock.now
         let params = try request.query.decode(SearchQuery.self)
-        let language = params.language ?? "en"
-        let languageId = database.languageIDs[language] ?? database.languageIDs["en"] ?? 0
+        let languageId = database.languageID(for: params.language)
         let count = try params.getCount()
 
         let parsedName = Self.parseSearchName(params.name)
@@ -105,19 +88,18 @@ struct GeocodingapiController: RouteCollection, Sendable {
             )
         var out = GeocodingApi.SearchResults()
         out.results = try database.responses(hits: results, languageID: languageId)
-        out.generationtimeMs = Float(Date().timeIntervalSince(start) * 1000)
+        out.generationtimeMs = Float(start.duration(to: .now) / .milliseconds(1))
         return try out.encode(format: params.format)
     }
 
     func get(_ request: Request) async throws -> Response {
-        struct GetQuery: Content {
+        struct GetQuery: Decodable {
             let id: Int32
             let language: String?
             let format: ProtobufSerializationFormat?
         }
         let params = try request.query.decode(GetQuery.self)
-        let language = params.language ?? "en"
-        let languageId = database.languageIDs[language] ?? database.languageIDs["en"] ?? 0
+        let languageId = database.languageID(for: params.language)
 
         guard let out = try database.response(id: params.id, languageID: languageId)
         else {
@@ -134,7 +116,7 @@ enum GeocodingApiError: Error {
 }
 
 extension GeocodingApiError: AbortError {
-    var status: HTTPResponseStatus {
+    var status: HTTPResponse.Status {
         switch self {
         case .databaseInvariant:
             return .internalServerError

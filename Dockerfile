@@ -15,8 +15,8 @@ RUN swift package resolve
 COPY . .
 
 # Compile with optimizations
-RUN swift build -c release --product Run
-RUN mkdir /out && cp .build/release/Run /out/ && \
+RUN swift build -c release --product geocoding-api
+RUN mkdir /out && cp .build/release/geocoding-api /out/ && \
     find -H .build/release -maxdepth 1 -name '*.resources' -exec cp -a {} /out/ \;
 
 # ================================
@@ -36,6 +36,6 @@ COPY --from=build --chown=vapor:vapor /out/ /app/
 # Ensure all further commands run as the vapor user
 USER vapor:vapor
 
-# Start the Vapor service when the image is run, default to listening on 8080 in production environment
-ENTRYPOINT ["./Run"]
-CMD ["serve", "--env", "production", "--hostname", "0.0.0.0", "--port", "8080"]
+ENV VAPOR_ENV=production API_HOSTNAME=0.0.0.0 API_PORT=8080
+ENTRYPOINT ["./geocoding-api"]
+CMD ["serve"]

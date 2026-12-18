@@ -1,5 +1,5 @@
 import Foundation
-import Vapor
+import Logging
 
 final class GeocodingDatabase: Sendable {
     static let databaseFile = GeocodingDatabaseBuilder.databaseFile
@@ -387,6 +387,10 @@ final class GeocodingDatabase: Sendable {
 
     func sectionDescriptor(_ kind: DatabaseSectionKind) -> DatabaseSectionDescriptor {
         return header.sections[kind]!
+    }
+
+    func languageID(for language: String?) -> UInt16 {
+        language.flatMap { languageIDs[$0] } ?? languageIDs["en"] ?? 0
     }
 
     func row(for id: Int32) -> Int? {

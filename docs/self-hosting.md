@@ -55,9 +55,20 @@ sudo systemctl status geocoding-api.service
 
 If verification fails, fix the error before unmasking the service.
 
-The service runs from `/var/lib/geocoding-api` and listens on `127.0.0.1:8082`. Point your reverse proxy there, or change `API_BIND` in `/etc/default/geocoding-api.env` and restart.
+The service runs from `/var/lib/geocoding-api` and listens on `127.0.0.1:8082`. Point your reverse proxy there, or change `API_HOSTNAME` and `API_PORT` in `/etc/default/geocoding-api.env` and restart.
 
 ### Upgrading with little interruption
+
+When upgrading to Vapor 5, check `/etc/default/geocoding-api.env` after installing the package and before restarting. Replace `API_BIND` with separate values, preserving your existing host and port. For the packaged defaults, use:
+
+```ini
+VAPOR_ENV=production
+API_HOSTNAME=127.0.0.1
+API_PORT=8082
+LOG_LEVEL=info
+```
+
+Remove any systemd override that passes flags to `serve`. The packaged unit now runs `/usr/local/bin/geocoding-api serve`.
 
 Keep serving during installation and verification; interrupt requests only for the final restart. Mask **without `--now`** to suppress the package's automatic restart.
 
@@ -70,6 +81,8 @@ sudo chmod 644 "${DATABASE_DIR}/database-v1.bin.new"
 # No --now: the old process must keep running.
 sudo systemctl mask --runtime geocoding-api.service
 sudo apt-get install -y "./${DEB_ASSET}"
+# Check the environment file and any unit overrides as described above before continuing.
+sudo systemctl daemon-reload
 sudo -u geocoding-api /usr/local/bin/geocoding-api verify-database \
   --database "${DATABASE_DIR}/database-v1.bin.new"
 sudo mv "${DATABASE_DIR}/database-v1.bin.new" "${DATABASE_DIR}/database-v1.bin"
@@ -113,7 +126,7 @@ Use this copy procedure for initial setup. Stop existing containers before repla
 
 ## Building from source
 
-Install Swift 6.4 (see [`.swift-version`](../.swift-version)), `curl`, and `unzip`. Run from the repository root. Download and extract `allCountries.txt` and `alternateNamesV2.txt` into `data/`, then build the executable and database:
+Install Swift 6.4 (see [`.swift-version`](../.swift-version)), `curl`, and `unzip`. On Linux, install zlib development headers (`zlib1g-dev` on Ubuntu). On macOS, version 27 or later is required. Run from the repository root. Download and extract `allCountries.txt` and `alternateNamesV2.txt` into `data/`, then build the executable and database:
 
 ### Download source data
 
@@ -128,10 +141,10 @@ unzip -o data/alternateNamesV2.zip -d data
 ### Build and start
 
 ```bash
-swift build -c release --product Run
-.build/release/Run build-database
-.build/release/Run verify-database
-.build/release/Run serve --env production --hostname 0.0.0.0 --port 8080
+swift build -c release --product geocoding-api
+.build/release/geocoding-api build-database
+.build/release/geocoding-api verify-database
+VAPOR_ENV=production API_HOSTNAME=0.0.0.0 API_PORT=8080 .build/release/geocoding-api serve
 ```
 
 All default paths are relative to the process working directory. The builder and service both use `data/database-v1.bin`. Startup opens this prebuilt file; a missing or incompatible file makes startup fail with instructions to build and verify it. Source files being present does not trigger an automatic build.
@@ -147,8 +160,8 @@ curl 'http://localhost:8080/v1/search?name=Berlin&count=5&language=en'
 Run these commands from the repository root to rebuild an existing database:
 
 ```bash
-.build/release/Run build-database --force
-.build/release/Run verify-database --database data/database-v1.bin
+.build/release/geocoding-api build-database --force
+.build/release/geocoding-api verify-database --database data/database-v1.bin
 ```
 
 Format version 1 is the initial supported format. Earlier implementation experiments and the old protobuf `database.bin` are not supported; rebuild from the source TSV files rather than renaming an old database. Normalization and scoring versions are also checked at open. Restart the service after publishing a replacement so it opens the new immutable file.

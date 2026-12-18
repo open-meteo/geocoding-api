@@ -1,23 +1,33 @@
+import Logging
 import Vapor
 
-public func configure(_ app: Application) throws {
-    TimeZone.ReferenceType.default = TimeZone(abbreviation: "GMT")!
-
-    app.http.server.configuration.responseCompression = .enabled
-    // https://github.com/vapor/vapor/pull/2677
-    app.http.server.configuration.supportPipelining = false
-
-    app.asyncCommands.use(BuildDatabaseCommand(), as: "build-database")
-    app.asyncCommands.use(VerifyDatabaseCommand(), as: "verify-database")
-    if let command = app.environment.commandInput.arguments.first,
-        ["build-database", "verify-database"].contains(command)
-    {
-        return
-    }
-
-    try routes(app)
+func configure(_ app: Application, database: GeocodingDatabase) async throws {
+    app.middleware = .init()
+    app.middleware.use(
+        CORSMiddleware(
+            configuration: .init(
+                allowedOrigin: .all,
+                allowedMethods: [.get, .options],
+                allowedHeaders: [.accept, .authorization, .contentType, .origin, .xRequestedWith]
+            )
+        )
+    )
+    app.middleware.use(app.makeResponseCompressionMiddleware())
+    app.middleware.use(RouteLoggingMiddleware(logLevel: .debug))
+    app.middleware.use(ErrorMiddleware.default(environment: app.environment))
+    app.middleware.use(ServerErrorLoggingMiddleware())
+    try await app.routes.register(collection: GeocodingapiController(database: database))
 }
 
-func routes(_ app: Application) throws {
-    try app.routes.register(collection: try GeocodingapiController(app))
+private struct ServerErrorLoggingMiddleware: Middleware {
+    func respond(to request: Request, chainingTo next: any Responder) async throws -> Response {
+        do {
+            return try await next.respond(to: request)
+        } catch {
+            if ((error as? any AbortError)?.status ?? .internalServerError).kind == .serverError {
+                Logger.current.report(error: error, level: .error, metadata: ["path": "\(request.url.path)"])
+            }
+            throw error
+        }
+    }
 }
