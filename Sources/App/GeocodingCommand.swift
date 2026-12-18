@@ -21,9 +21,9 @@ struct ServeCommand: AsyncParsableCommand {
     @Option(name: [.customLong("env"), .customShort("e")], help: "Environment (defaults to VAPOR_ENV or development).")
     var environment: String?
 
-    @Option
+    @Option(name: [.long, .customShort("H")])
     var hostname: String?
-    @Option
+    @Option(name: .shortAndLong)
     var port: Int?
     @Option(name: [.long, .customShort("b")], help: "Bind to hostname:port.")
     var bind: String?

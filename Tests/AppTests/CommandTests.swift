@@ -11,8 +11,10 @@ struct CommandTests {
         #expect(app.environment == .production)
         #expect(app.serverConfiguration.address == .hostname("127.0.0.1", port: 8082))
 
-        let docker = try ServeCommand.parse(["--hostname", "0.0.0.0", "--port", "8080"])
-        #expect(try docker.makeApplication().serverConfiguration.address == .hostname("0.0.0.0", port: 8080))
+        for arguments in [["--hostname", "0.0.0.0", "--port", "8081"], ["-H", "0.0.0.0", "-p", "8081"]] {
+            let docker = try ServeCommand.parse(arguments)
+            #expect(try docker.makeApplication().serverConfiguration.address == .hostname("0.0.0.0", port: 8081))
+        }
     }
 
     @Test
