@@ -141,10 +141,10 @@ unzip -o data/alternateNamesV2.zip -d data
 ### Build and start
 
 ```bash
-swift build -c release --product Run
-.build/release/Run build-database
-.build/release/Run verify-database
-VAPOR_ENV=production API_HOSTNAME=0.0.0.0 API_PORT=8080 .build/release/Run serve
+swift build -c release --product geocoding-api
+.build/release/geocoding-api build-database
+.build/release/geocoding-api verify-database
+VAPOR_ENV=production API_HOSTNAME=0.0.0.0 API_PORT=8080 .build/release/geocoding-api serve
 ```
 
 All default paths are relative to the process working directory. The builder and service both use `data/database-v1.bin`. Startup opens this prebuilt file; a missing or incompatible file makes startup fail with instructions to build and verify it. Source files being present does not trigger an automatic build.
@@ -160,8 +160,8 @@ curl 'http://localhost:8080/v1/search?name=Berlin&count=5&language=en'
 Run these commands from the repository root to rebuild an existing database:
 
 ```bash
-.build/release/Run build-database --force
-.build/release/Run verify-database --database data/database-v1.bin
+.build/release/geocoding-api build-database --force
+.build/release/geocoding-api verify-database --database data/database-v1.bin
 ```
 
 Format version 1 is the initial supported format. Earlier implementation experiments and the old protobuf `database.bin` are not supported; rebuild from the source TSV files rather than renaming an old database. Normalization and scoring versions are also checked at open. Restart the service after publishing a replacement so it opens the new immutable file.

@@ -1,17 +1,27 @@
 import ArgumentParser
 import Configuration
+import Foundation
 import Logging
 import Vapor
 
-public struct GeocodingCommand: AsyncParsableCommand {
-    public static let configuration = CommandConfiguration(
+@main
+struct GeocodingCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
         commandName: "geocoding-api",
         abstract: "Serve and manage the geocoding database.",
         subcommands: [ServeCommand.self, BuildDatabaseCommand.self, VerifyDatabaseCommand.self],
         defaultSubcommand: ServeCommand.self
     )
 
-    public init() {}
+    static func main() async {
+        let level = ProcessInfo.processInfo.environment["LOG_LEVEL"].flatMap(Logger.Level.init(rawValue:)) ?? .info
+        LoggingSystem.bootstrap { label in
+            var handler = StreamLogHandler.standardOutput(label: label)
+            handler.logLevel = level
+            return handler
+        }
+        await main(nil)
+    }
 }
 
 struct ServeCommand: AsyncParsableCommand {

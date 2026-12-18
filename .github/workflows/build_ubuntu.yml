@@ -38,7 +38,7 @@ jobs:
     - name: Build
       run: |
         ${{ env.swift_build }}
-        mv .build/release/Run geocoding-api
+        cp .build/release/geocoding-api .
     - name: Package
       uses: gravitl/github-action-fpm@master
       with:

@@ -7,6 +7,9 @@ let package = Package(
     platforms: [
         .macOS(.v27)
     ],
+    products: [
+        .executable(name: "geocoding-api", targets: ["App"])
+    ],
     dependencies: [
         .package(url: "https://github.com/vapor/vapor.git", exact: "5.0.0-beta.7", traits: ["Compression"]),
         .package(url: "https://github.com/apple/swift-configuration.git", from: "1.0.0"),
@@ -16,7 +19,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.6.0"),
     ],
     targets: [
-        .target(
+        .executableTarget(
             name: "App",
             dependencies: [
                 .product(name: "Vapor", package: "vapor"),
@@ -31,14 +34,6 @@ let package = Package(
                 .enableExperimentalFeature("Lifetimes"),
                 .unsafeFlags(["-cross-module-optimization"], .when(configuration: .release)),
             ],
-        ),
-        .executableTarget(
-            name: "Run",
-            dependencies: [
-                .target(name: "App"),
-                .product(name: "ArgumentParser", package: "swift-argument-parser"),
-                .product(name: "Logging", package: "swift-log"),
-            ]
         ),
         .testTarget(
             name: "AppTests",
