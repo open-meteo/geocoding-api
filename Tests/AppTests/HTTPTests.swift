@@ -13,6 +13,7 @@ struct HTTPTests {
         let id = try #require(fixture.places.first?.id)
         try await withApp { app in
             try await configure(app, database: database)
+            app.routes.get("failure") { _ -> Response in throw GeocodingApiError.databaseInvariant }
             let options = LiveTestOptions(clientOptions: .init(configuration: .init(decompression: .disabled)))
             try await app.testing(.running, options: options) { client in
                 var compressed = try await client.get("/v1/search?name=Spring", headers: [.acceptEncoding: "gzip"])
@@ -41,6 +42,9 @@ struct HTTPTests {
                 let error = try await client.get("/v1/get?id=invalid", headers: [.origin: "https://example.com"])
                 #expect(error.status == .badRequest)
                 #expect(error.headers[.accessControlAllowOrigin] == "*")
+
+                let failure = try await client.get("/failure")
+                #expect(failure.status == .internalServerError)
 
                 let preflight = try await client.send(
                     .init(

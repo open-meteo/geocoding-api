@@ -1,5 +1,5 @@
-import HTTPTypes
 import Foundation
+import HTTPTypes
 import SwiftProtobuf
 import Vapor
 
@@ -11,7 +11,7 @@ enum ProtobufSerializationFormat: String, Codable {
 extension Message {
     /// Encode a protobuf message to a vapor response given a format
     func encode(format: ProtobufSerializationFormat?) throws -> Response {
-        let start = Date()
+        let start = ContinuousClock.now
         var response = Response()
         switch format ?? .json {
         case .json:
@@ -23,7 +23,7 @@ extension Message {
             response.body = Response.Body(data: try self.serializedData())
             response.headers.contentType = .init(type: "application", subType: "x-protobuf")
         }
-        response.headers[HTTPField.Name("X-Encoding-Time")!] = "\(Date().timeIntervalSince(start) * 1000) ms"
+        response.headers[HTTPField.Name("X-Encoding-Time")!] = "\(start.duration(to: .now) / .milliseconds(1)) ms"
         response.headers[.cacheControl] = "public, max-age=86400"
         return response
     }

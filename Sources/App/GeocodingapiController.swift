@@ -47,7 +47,7 @@ struct GeocodingapiController: RouteCollection, Sendable {
     }
 
     func search(_ request: Request) async throws -> Response {
-        struct SearchQuery: Content {
+        struct SearchQuery: Decodable {
             let name: String
             let language: String?
             let countryCode: String?
@@ -62,10 +62,9 @@ struct GeocodingapiController: RouteCollection, Sendable {
                 return count
             }
         }
-        let start = Date()
+        let start = ContinuousClock.now
         let params = try request.query.decode(SearchQuery.self)
-        let language = params.language ?? "en"
-        let languageId = database.languageIDs[language] ?? database.languageIDs["en"] ?? 0
+        let languageId = database.languageID(for: params.language)
         let count = try params.getCount()
 
         let parsedName = Self.parseSearchName(params.name)
@@ -89,19 +88,18 @@ struct GeocodingapiController: RouteCollection, Sendable {
             )
         var out = GeocodingApi.SearchResults()
         out.results = try database.responses(hits: results, languageID: languageId)
-        out.generationtimeMs = Float(Date().timeIntervalSince(start) * 1000)
+        out.generationtimeMs = Float(start.duration(to: .now) / .milliseconds(1))
         return try out.encode(format: params.format)
     }
 
     func get(_ request: Request) async throws -> Response {
-        struct GetQuery: Content {
+        struct GetQuery: Decodable {
             let id: Int32
             let language: String?
             let format: ProtobufSerializationFormat?
         }
         let params = try request.query.decode(GetQuery.self)
-        let language = params.language ?? "en"
-        let languageId = database.languageIDs[language] ?? database.languageIDs["en"] ?? 0
+        let languageId = database.languageID(for: params.language)
 
         guard let out = try database.response(id: params.id, languageID: languageId)
         else {

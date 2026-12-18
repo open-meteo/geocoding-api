@@ -27,39 +27,37 @@ struct ServeCommand: AsyncParsableCommand {
     var port: Int?
     @Option(name: [.long, .customShort("b")], help: "Bind to hostname:port.")
     var bind: String?
-    @Option
-    var unixSocket: String?
 
-    func makeApplication() throws -> Application {
-        let environment = Environment(
-            configString: environment ?? ProcessInfo.processInfo.environment["VAPOR_ENV"] ?? "development"
-        )!
-        // Keep the shell's HOSTNAME from overriding the CLI address at startup.
-        let app = try Application(environment, configReader: .init(provider: InMemoryProvider(values: [:])))
-        switch (bind, unixSocket, hostname, port) {
-        case (let address?, nil, nil, nil):
-            let parts = address.split(separator: ":", omittingEmptySubsequences: false)
+    func makeApplication(variables: [String: String] = ProcessInfo.processInfo.environment) throws -> Application {
+        var server = ServerConfiguration()
+        if let bind {
+            guard hostname == nil, port == nil else {
+                throw ValidationError("Use --bind or --hostname/--port.")
+            }
+            let parts = bind.split(separator: ":", omittingEmptySubsequences: false)
             guard parts.count == 2, !parts[0].isEmpty, let port = Int(parts[1]) else {
                 throw ValidationError("Expected --bind hostname:port.")
             }
-            app.serverConfiguration.address = .hostname(String(parts[0]), port: port)
-        case (nil, let path?, nil, nil):
-            app.serverConfiguration.address = .unixDomainSocket(path: path)
-        case (nil, nil, _, _):
-            if let hostname { app.serverConfiguration.hostname = hostname }
-            if let port { app.serverConfiguration.port = port }
-        default:
-            throw ValidationError("Use --bind, --unix-socket, or --hostname/--port.")
+            server.address = .hostname(String(parts[0]), port: port)
+        } else {
+            if let hostname { server.hostname = hostname }
+            if let port { server.port = port }
         }
-        if let port = app.serverConfiguration.port, !(1...65535).contains(port) {
+        if let port = server.port, !(1...65535).contains(port) {
             throw ValidationError("Port must be between 1 and 65535.")
         }
-        return app
+
+        // Vapor reapplies address keys at startup. Only expose VAPOR_ENV, never the host's HOSTNAME or PORT.
+        let provider = EnvironmentVariablesProvider(environmentVariables: variables.filter { $0.key == "VAPOR_ENV" })
+        return try Application(
+            environment.flatMap(Environment.init(configString:)),
+            configuration: server,
+            configReader: .init(provider: provider)
+        )
     }
 
     func run() async throws {
         let app = try makeApplication()
-        TimeZone.ReferenceType.default = TimeZone(abbreviation: "GMT")!
         try await configure(app, database: GeocodingDatabase.open(logger: Logger.current))
         try await app.start()
     }

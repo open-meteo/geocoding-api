@@ -389,6 +389,10 @@ final class GeocodingDatabase: Sendable {
         return header.sections[kind]!
     }
 
+    func languageID(for language: String?) -> UInt16 {
+        language.flatMap { languageIDs[$0] } ?? languageIDs["en"] ?? 0
+    }
+
     func row(for id: Int32) -> Int? {
         guard id >= 0, UInt32(id) <= header.maximumGeonameID else {
             return nil
